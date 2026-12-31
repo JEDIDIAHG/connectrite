@@ -170,13 +170,21 @@ a {
 .hero {
   position: relative;
   min-height: 75vh;
-  /* Let the hero grow if the content needs more room on small phones */
   height: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 5rem 1.25rem 3.5rem;
-  overflow: hidden;
+  padding: 5.5rem 1.25rem 4.5rem;
+  text-align: center;
+  overflow: visible; /* stops the bottom from getting clipped */
+}
+
+.hero-slides,
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden; /* keeps only the zooming photos inside the box */
 }
 
 .hero-content {
@@ -184,46 +192,43 @@ a {
   z-index: 2;
   width: 100%;
   max-width: 720px;
-  text-align: center;
-  padding: 1rem 0;
+  padding: 1rem 0.5rem;
+  box-sizing: border-box;
 }
 
-/* Mobile-specific spacing so buttons never get squeezed or cut off */
 @media (max-width: 640px) {
   .hero {
     min-height: auto;
-    padding: 5.5rem 1rem 3rem;
+    padding: 6rem 1.25rem 4.5rem;
+  }
+
+  .hero-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
   }
 
   .hero-content h1 {
-    font-size: 1.9rem;
-    line-height: 1.2;
+    font-size: 1.85rem;
+    line-height: 1.25;
+    margin: 0;
   }
 
   .hero-content p {
     font-size: 0.95rem;
-    margin-bottom: 1.5rem;
+    line-height: 1.5;
+    margin: 0;
   }
 
-  /* If your buttons sit inside a flex container */
-  .hero-buttons,
-  .hero-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  /* Ensures buttons wrap/stack cleanly and never go off-screen */
+  .hero-content a,
+  .hero-content button {
+    display: block;
     width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+    box-sizing: border-box;
   }
-
-  .hero-buttons a,
-  .hero-buttons button,
-  .hero-actions a,
-  .hero-actions button {
-    width: 100%;
-  }
-}
-.hero {
-  padding: 4.5rem 0 3.5rem;
-  text-align: center;
 }
 
 .badge {
