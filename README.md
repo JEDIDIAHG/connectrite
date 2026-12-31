@@ -42,5 +42,37 @@ connectrite/
 ├── staff.html           # Live Staff Directory
 ├── profile.html         # View profile, Edit profile, & Avatar upload
 ├── styles.css           # Shared design system + Dark/Light Mode tokens
-├── theme.js             # Theme toggle & localStorage persistence
+├── theme.js             # Theme toggle & localStorage persistence 
 └── supabase-config.js   # Supabase URL & anon public key configuration
+---
+
+## Running Locally
+
+1. Clone or download this repository.
+2. Open `supabase-config.js` and add your **Supabase Project URL** and **`anon` / `public` key** (found in *Project Settings → API*).
+3. Open `index.html` in any modern web browser.
+
+---
+
+## Security & Privacy Notes
+
+* **Row-Level Security (RLS)** is enabled on all tables (`students` and `staff`) so only authenticated users can browse the directories.
+* Users can only insert, update, or delete **their own** profile row.
+* Profile photos are stored in a public Supabase Storage bucket (`avatars`) with policies restricting uploads/updates to authenticated users.
+
+---
+
+## Roadmap (Phase 2+)
+
+* Campus Notice / Alert Board for important events and urgent campus updates
+* Alumni Mode (graduating sets stay searchable instead of disappearing)
+* Optional in-app connect requests and messaging
+* Role badges (e.g., Course Rep, SLT, Club Lead)
+
+---
+
+## Author
+
+Built by **Simon Hope Mba (Jedidiah)**  
+Software Engineering · Ritman University
+
