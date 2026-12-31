@@ -127,25 +127,53 @@
       }
 
       const { data, error } = await sb
-        .from('staff')
-        .select('*')
-        .order('full_name', { ascending: true });
+    .from('staff')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('full_name', { ascending: true });
 
-      if (error) {
-        staffGrid.innerHTML = `<div class="empty-state">Could not load staff: ${error.message}</div>`;
-        return;
-      }
+  if (error) {
+    staffGrid.innerHTML = `<div class="empty-state">Could not load staff: ${error.message}</div>`;
+    return;
+  }
 
-      allStaff = data || [];
-      renderStaff();
+  const allRows = data || [];
+  const leaders = allRows.filter(p => p.is_leadership === true);
+  allStaff = allRows.filter(p => !p.is_leadership);
+
+  const leadershipSection = document.getElementById('leadershipSection');
+  const leadershipGrid = document.getElementById('leadershipGrid');
+
+  if (leadershipSection && leadershipGrid) {
+    if (leaders.length > 0) {
+      leadershipSection.style.display = 'block';
+      leadershipGrid.innerHTML = leaders.map(p => `
+        <div class="staff-card" style="border: 1px solid rgba(212, 175, 55, 0.45);">
+          <div class="card-header">
+            ${p.photo_url
+              ? `<img src="${p.photo_url}" alt="${p.full_name}" class="avatar">`
+              : `<div class="avatar avatar-placeholder">${(p.full_name || '?').charAt(0)}</div>`
+            }
+            <div>
+              <h3>${p.full_name || ''}</h3>
+              <p class="card-subtitle">${p.title || ''}</p>
+            </div>
+          </div>
+          <div class="card-meta" style="margin-top: 0.75rem;">
+            <span class="card-tag tag-gold">Leadership</span>
+            ${p.faculty_or_unit ? `<span class="card-tag tag-wine">${p.faculty_or_unit}</span>` : ''}
+          </div>
+          ${p.email ? `<p style="margin-top: 0.65rem; font-size: 0.85rem;"><a href="mailto:${p.email}">${p.email}</a></p>` : ''}
+        </div>
+      `).join('');
+    } else {
+      leadershipSection.style.display = 'none';
     }
+  }
 
-    staffSearch.addEventListener('input', renderStaff);
-    unitFilter.addEventListener('change', renderStaff);
-    staffReset.addEventListener('click', () => {
-      staffSearch.value = '';
-      unitFilter.value = '';
-      renderStaff();
+  renderStaff();
+}
+
     });
 
     signOutBtn.addEventListener('click', async () => {
