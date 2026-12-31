@@ -43,6 +43,13 @@
           <label for="loginPassword">Password</label>
           <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required />
         </div>
+        <p style="text-align: right; margin-top: 0.4rem;">
+  <a href="#" id="forgotPasswordLink" style="font-size: 0.85rem; color: #d4af37;">
+    Forgot password?
+  </a>
+</p>
+<p id="resetMsg" style="font-size: 0.85rem; margin-top: 0.5rem;"></p>
+
         <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Sign In</button>
       </form>
 
@@ -235,6 +242,37 @@
         signupBtn.textContent = 'Create Account';
       }
     });
+    const forgotLink = document.getElementById('forgotPasswordLink');
+const resetMsg = document.getElementById('resetMsg');
+
+if (forgotLink) {
+  forgotLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const emailInput = document.querySelector('input[type="email"]');
+    const email = emailInput ? emailInput.value.trim() : '';
+
+    if (!email) {
+      resetMsg.style.color = '#f87171';
+      resetMsg.textContent = 'Enter your email address above first, then click "Forgot password?".';
+      return;
+    }
+
+    resetMsg.style.color = '#d4af37';
+    resetMsg.textContent = 'Sending reset link...';
+
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password.html`
+    });
+
+    if (error) {
+      resetMsg.style.color = '#f87171';
+      resetMsg.textContent = error.message;
+    } else {
+      resetMsg.style.color = '#4ade80';
+      resetMsg.textContent = 'Password reset link sent! Check your email inbox (and spam folder).';
+    }
+  });
+}
   </script>
 </body>
 </html>
