@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — CONNECTRITE</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js"></script>
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">◈</span>
+        <span>CONNECT<span class="brand-rite">RITE</span></span>
+      </a>
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-toggle" title="Toggle Dark/Light Mode">☾</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="tab-btn active">Sign In</button>
+        <button type="button" id="tabSignup" class="tab-btn">Create Account</button>
+      </div>
+
+      <!-- Status / Error Message -->
+      <p id="authMessage" class="auth-note" style="margin-bottom: 1rem; margin-top: 0; font-weight: 500;"></p>
+
+      <!-- SIGN IN FORM -->
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginId">Email or Matric / Reg Number</label>
+          <input type="text" id="loginId" class="form-control" placeholder="e.g. RUI/CMP/SWE/25/013 or email" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Sign In</button>
+      </form>
+
+      <!-- SIGN UP FORM -->
+      <form id="signupForm" class="hidden">
+        <div class="form-group">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" class="form-control" placeholder="e.g. Simon Hope Mba" required />
+        </div>
+        <div class="form-group">
+          <label for="matricNumber">Matric / Reg Number</label>
+          <input type="text" id="matricNumber" class="form-control" placeholder="e.g. RUI/CMP/SWE/25/013" required />
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" class="form-control" placeholder="name@example.com" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="faculty">Faculty</label>
+            <select id="faculty" class="form-control" required>
+              <option value="">Select</option>
+              <option value="Computing">Computing</option>
+              <option value="Natural & Applied Sciences">Natural & Applied Sciences</option>
+              <option value="Arts & Humanities">Arts & Humanities</option>
+              <option value="Social & Management Sciences">Social & Management Sciences</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="level">Level</label>
+            <select id="level" class="form-control" required>
+              <option value="">Select</option>
+              <option value="100">100 Level</option>
+              <option value="200">200 Level</option>
+              <option value="300">300 Level</option>
+              <option value="400">400 Level</option>
+              <option value="500">500 Level</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="department">Department</label>
+          <input type="text" id="department" class="form-control" placeholder="e.g. Software Engineering" required />
+        </div>
+        <div class="form-group">
+          <label for="signupPassword">Choose Password</label>
+          <input type="password" id="signupPassword" class="form-control" placeholder="At least 6 characters" minlength="6" required />
+        </div>
+        <button type="submit" id="signupBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Create Account</button>
+        <p class="auth-note">Phone numbers are never collected—students connect by email first.</p>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const tabLogin = document.getElementById('tabLogin');
+    const tabSignup = document.getElementById('tabSignup');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const authMessage = document.getElementById('authMessage');
+    const loginBtn = document.getElementById('loginBtn');
+    const signupBtn = document.getElementById('signupBtn');
+
+    function setMessage(text, isError = false) {
+      authMessage.textContent = text;
+      authMessage.style.color = isError ? '#E07A88' : 'var(--accent-gold)';
+    }
+
+    function showLogin() {
+      tabLogin.classList.add('active');
+      tabSignup.classList.remove('active');
+      loginForm.classList.remove('hidden');
+      signupForm.classList.add('hidden');
+      setMessage('');
+    }
+
+    function showSignup() {
+      tabSignup.classList.add('active');
+      tabLogin.classList.remove('active');
+      signupForm.classList.remove('hidden');
+      loginForm.classList.add('hidden');
+      setMessage('');
+    }
+
+    tabLogin.addEventListener('click', showLogin);
+    tabSignup.addEventListener('click', showSignup);
+
+    // If URL has ?mode=signup, open signup tab automatically
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'signup') showSignup();
+
+    // Redirect already signed-in users
+    sb.auth.getSession().then(({ data: { session } }) => {
+      if (session) window.location.href = 'students.html';
+    });
+
+    // ===== SIGN IN (Email OR Matric Number + Password) =====
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Signing in...';
+      setMessage('');
+
+      try {
+        let loginEmail = document.getElementById('loginId').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        // If user entered a matric/reg number (no '@'), look up their email first
+        if (!loginEmail.includes('@')) {
+          const { data: foundEmail, error: rpcError } = await sb.rpc('get_email_by_matric', {
+            input_matric: loginEmail
+          });
+
+          if (rpcError || !foundEmail) {
+            throw new Error('No account found with that Matric / Reg Number.');
+          }
+          loginEmail = foundEmail;
+        }
+
+        const { error } = await sb.auth.signInWithPassword({
+          email: loginEmail,
+          password
+        });
+
+        if (error) throw error;
+        window.location.href = 'students.html';
+      } catch (err) {
+        setMessage(err.message || 'Sign in failed. Please check your details.', true);
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign In';
+      }
+    });
+
+    // ===== SIGN UP (Create Auth User + Student Profile Row) =====
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      signupBtn.disabled = true;
+      signupBtn.textContent = 'Creating account...';
+      setMessage('');
+
+      try {
+        const fullName = document.getElementById('fullName').value.trim();
+        const matricNumber = document.getElementById('matricNumber').value.trim().toUpperCase();
+        const email = document.getElementById('email').value.trim().toLowerCase();
+        const faculty = document.getElementById('faculty').value;
+        const level = parseInt(document.getElementById('level').value, 10);
+        const department = document.getElementById('department').value.trim();
+        const password = document.getElementById('signupPassword').value;
+
+        const { data: authData, error: authError } = await sb.auth.signUp({
+          email,
+          password
+        });
+
+        if (authError) throw authError;
+
+        if (!authData.user) {
+          throw new Error('Account could not be created. Please try again.');
+        }
+
+        // Insert student profile row into public.students
+        const { error: profileError } = await sb.from('students').insert({
+          id: authData.user.id,
+          full_name: fullName,
+          matric_number: matricNumber,
+          email,
+          faculty,
+          department,
+          level
+        });
+
+        if (profileError) throw profileError;
+
+        // If email confirmation is turned ON in Supabase, session will be null
+        if (!authData.session) {
+          setMessage('Account created! Check your email to confirm, then sign in.');
+          showLogin();
+        } else {
+          window.location.href = 'students.html';
+        }
+      } catch (err) {
+        setMessage(err.message || 'Could not create account. Please try again.', true);
+      } finally {
+        signupBtn.disabled = false;
+        signupBtn.textContent = 'Create Account';
+      }
+    });
+  </script>
+</body>
+</html>

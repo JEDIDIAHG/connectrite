@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — CONNECTRITE</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="students.html" class="brand">
+        <span class="brand-mark">◈</span>
+        <span>CONNECT<span class="brand-rite">RITE</span></span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="students.html">Students</a>
+        <a href="staff.html">Staff</a>
+        <a href="profile.html" class="active">My Profile</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-toggle" title="Toggle Dark/Light Mode">☾</button>
+        <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top: 2.5rem; padding-bottom: 4rem; max-width: 720px;">
+    <a href="students.html" class="profile-dept" style="display: inline-block; margin-bottom: 1.25rem;">
+      ← Back to Directory
+    </a>
+
+    <!-- Profile Summary Card -->
+    <section id="profileCard" class="card" style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+      <div class="empty-state" style="padding: 1rem;">Loading profile...</div>
+    </section>
+
+    <!-- Edit Profile Form (Only visible when viewing YOUR OWN profile) -->
+    <section id="editSection" class="card hidden">
+      <h2 style="font-size: 1.2rem; margin-bottom: 0.35rem;">Edit My Profile</h2>
+      <p class="profile-dept" style="margin-bottom: 1.25rem;">Update your details, level, bio, or upload a profile photo.</p>
+
+      <form id="editProfileForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editName">Full Name</label>
+            <input type="text" id="editName" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="editLevel">Level</label>
+            <select id="editLevel" class="form-control" required>
+              <option value="100">100 Level</option>
+              <option value="200">200 Level</option>
+              <option value="300">300 Level</option>
+              <option value="400">400 Level</option>
+              <option value="500">500 Level</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editBio">Short Bio / Skills / Interests (optional)</label>
+          <textarea id="editBio" class="form-control" rows="3" placeholder="e.g. Software Engineering student, graphic design, poetry, acoustic guitar..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="editPhoto">Upload Profile Photo</label>
+          <input type="file" id="editPhoto" class="form-control" accept="image/*" />
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.25rem;">
+          <button type="submit" id="saveBtn" class="btn btn-primary">Save Changes</button>
+          <button type="button" id="deleteBtn" class="btn btn-outline" style="color: #E07A88; border-color: var(--accent-wine);">Delete Profile</button>
+        </div>
+        <p id="saveMsg" class="auth-note" style="text-align: left; font-weight: 500;"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const profileCard = document.getElementById('profileCard');
+    const editSection = document.getElementById('editSection');
+    const editForm = document.getElementById('editProfileForm');
+    const saveBtn = document.getElementById('saveBtn');
+    const saveMsg = document.getElementById('saveMsg');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const signOutBtn = document.getElementById('signOutBtn');
+
+    let currentUser = null;
+    let viewedProfile = null;
+
+    function getInitials(name) {
+      return name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+    }
+
+    function setMsg(text, isError = false) {
+      saveMsg.textContent = text;
+      saveMsg.style.color = isError ? '#E07A88' : 'var(--accent-gold)';
+    }
+
+    function renderProfileCard(p) {
+      const avatarHtml = p.profile_photo_url
+        ? `<img src="${p.profile_photo_url}" alt="${p.full_name}" />`
+        : getInitials(p.full_name);
+
+      profileCard.innerHTML = `
+        <div class="avatar" style="width: 76px; height: 76px; font-size: 1.5rem;">${avatarHtml}</div>
+        <div style="flex: 1; min-width: 200px;">
+          <h1 style="font-size: 1.5rem; margin-bottom: 0.25rem;">${p.full_name}</h1>
+          <p class="profile-dept" style="margin-bottom: 0.5rem;">${p.matric_number} · ${p.department}</p>
+          <div class="profile-meta" style="margin-bottom: ${p.bio ? '0.65rem' : '0'};">
+            <span class="card-tag tag-gold">${p.level}L</span>
+            <span class="card-tag tag-wine">${p.faculty}</span>
+          </div>
+          ${p.bio ? `<p class="profile-dept" style="font-size: 0.9rem;">${p.bio}</p>` : ''}
+        </div>
+        <a href="mailto:${p.email}" class="btn btn-primary">Send Email</a>
+      `;
+    }
+
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        window.location.href = 'auth.html';
+        return;
+      }
+
+      currentUser = session.user;
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get('id') || currentUser.id;
+      const isOwnProfile = targetId === currentUser.id;
+
+      const { data, error } = await sb
+        .from('students')
+        .select('*')
+        .eq('id', targetId)
+        .single();
+
+      if (error || !data) {
+        profileCard.innerHTML = `<div class="empty-state">Profile not found.</div>`;
+        return;
+      }
+
+      viewedProfile = data;
+      renderProfileCard(data);
+
+      if (isOwnProfile) {
+        editSection.classList.remove('hidden');
+        document.getElementById('editName').value = data.full_name;
+        document.getElementById('editLevel').value = String(data.level);
+        document.getElementById('editBio').value = data.bio || '';
+      }
+    }
+
+    editForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      setMsg('');
+
+      try {
+        const updatedName = document.getElementById('editName').value.trim();
+        const updatedLevel = parseInt(document.getElementById('editLevel').value, 10);
+        const updatedBio = document.getElementById('editBio').value.trim();
+        const photoFile = document.getElementById('editPhoto').files[0];
+
+        let photoUrl = viewedProfile.profile_photo_url || '';
+
+        // Upload new photo to Supabase Storage bucket 'avatars' if selected
+        if (photoFile) {
+          const ext = photoFile.name.split('.').pop();
+          const filePath = `${currentUser.id}.${ext}`;
+
+          const { error: uploadError } = await sb.storage
+            .from('avatars')
+            .upload(filePath, photoFile, { upsert: true });
+
+          if (uploadError) throw uploadError;
+
+          const { data: urlData } = sb.storage
+            .from('avatars')
+            .getPublicUrl(filePath);
+
+          // Add cache-buster so browser shows the fresh image right away
+          photoUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+        }
+
+        const { data: updated, error: updateError } = await sb
+          .from('students')
+          .update({
+            full_name: updatedName,
+            level: updatedLevel,
+            bio: updatedBio,
+            profile_photo_url: photoUrl
+          })
+          .eq('id', currentUser.id)
+          .select()
+          .single();
+
+        if (updateError) throw updateError;
+
+        viewedProfile = updated;
+        renderProfileCard(updated);
+        document.getElementById('editPhoto').value = '';
+        setMsg('Profile updated successfully!');
+      } catch (err) {
+        setMsg(err.message || 'Could not save changes.', true);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Changes';
+      }
+    });
+
+    deleteBtn.addEventListener('click', async () => {
+      const confirmed = confirm('Are you sure you want to delete your profile from CONNECTRITE? This cannot be undone.');
+      if (!confirmed) return;
+
+      const { error } = await sb
+        .from('students')
+        .delete()
+        .eq('id', currentUser.id);
+
+      if (error) {
+        setMsg(error.message || 'Could not delete profile.', true);
+        return;
+      }
+
+      await sb.auth.signOut();
+      window.location.href = 'index.html';
+    });
+
+    signOutBtn.addEventListener('click', async () => {
+      await sb.auth.signOut();
+      window.location.href = 'auth.html';
+    });
+
+    init();
+  </script>
+</body>
+</html>

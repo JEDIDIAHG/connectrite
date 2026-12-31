@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Directory — CONNECTRITE</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="students.html" class="brand">
+        <span class="brand-mark">◈</span>
+        <span>CONNECT<span class="brand-rite">RITE</span></span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="students.html" class="active">Students</a>
+        <a href="staff.html">Staff</a>
+        <a href="profile.html">My Profile</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-toggle" title="Toggle Dark/Light Mode">☾</button>
+        <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-header">
+      <h1>Student Directory</h1>
+      <p>Discover and connect with students across every faculty, department, and level.</p>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="filter-bar">
+      <input type="text" id="searchInput" class="form-control" placeholder="Search by name, department, or matric no..." />
+      <select id="facultyFilter" class="form-control">
+        <option value="">All Faculties</option>
+        <option value="Computing">Computing</option>
+        <option value="Natural & Applied Sciences">Natural & Applied Sciences</option>
+        <option value="Arts & Humanities">Arts & Humanities</option>
+        <option value="Social & Management Sciences">Social & Management Sciences</option>
+      </select>
+      <select id="levelFilter" class="form-control">
+        <option value="">All Levels</option>
+        <option value="100">100 Level</option>
+        <option value="200">200 Level</option>
+        <option value="300">300 Level</option>
+        <option value="400">400 Level</option>
+        <option value="500">500 Level</option>
+      </select>
+      <button id="resetBtn" class="btn btn-outline">Reset</button>
+    </section>
+
+    <!-- Student Cards Grid -->
+    <section id="studentGrid" class="directory-grid">
+      <div class="empty-state">Loading students...</div>
+    </section>
+  </main>
+
+  <script>
+    const grid = document.getElementById('studentGrid');
+    const searchInput = document.getElementById('searchInput');
+    const facultyFilter = document.getElementById('facultyFilter');
+    const levelFilter = document.getElementById('levelFilter');
+    const resetBtn = document.getElementById('resetBtn');
+    const signOutBtn = document.getElementById('signOutBtn');
+
+    let allStudents = [];
+
+    function getInitials(name) {
+      return name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+    }
+
+    function renderAvatar(person) {
+      if (person.profile_photo_url) {
+        return `<div class="avatar"><img src="${person.profile_photo_url}" alt="${person.full_name}" /></div>`;
+      }
+      return `<div class="avatar">${getInitials(person.full_name)}</div>`;
+    }
+
+    function renderStudents() {
+      const query = searchInput.value.toLowerCase().trim();
+      const faculty = facultyFilter.value;
+      const level = levelFilter.value;
+
+      const filtered = allStudents.filter(s => {
+        const matchesQuery =
+          s.full_name.toLowerCase().includes(query) ||
+          s.department.toLowerCase().includes(query) ||
+          s.matric_number.toLowerCase().includes(query);
+        const matchesFaculty = !faculty || s.faculty === faculty;
+        const matchesLevel = !level || String(s.level) === level;
+        return matchesQuery && matchesFaculty && matchesLevel;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">No students match your search yet.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(s => `
+        <article class="profile-card">
+          <div class="profile-card-top">
+            ${renderAvatar(s)}
+            <div>
+              <div class="profile-name">${s.full_name}</div>
+              <div class="profile-dept">${s.department}</div>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <span class="card-tag tag-gold">${s.level}L</span>
+            <span class="card-tag tag-wine">${s.faculty}</span>
+          </div>
+          <div class="profile-actions">
+            <a href="profile.html?id=${s.id}" class="btn btn-outline">View Profile</a>
+            <a href="mailto:${s.email}" class="btn btn-primary">Send Email</a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    async function init() {
+      // Protect page: redirect to auth.html if not logged in
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        window.location.href = 'auth.html';
+        return;
+      }
+
+      const { data, error } = await sb
+        .from('students')
+        .select('*')
+        .order('full_name', { ascending: true });
+
+      if (error) {
+        grid.innerHTML = `<div class="empty-state">Could not load students: ${error.message}</div>`;
+        return;
+      }
+
+      allStudents = data || [];
+      renderStudents();
+    }
+
+    searchInput.addEventListener('input', renderStudents);
+    facultyFilter.addEventListener('change', renderStudents);
+    levelFilter.addEventListener('change', renderStudents);
+    resetBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      facultyFilter.value = '';
+      levelFilter.value = '';
+      renderStudents();
+    });
+
+    signOutBtn.addEventListener('click', async () => {
+      await sb.auth.signOut();
+      window.location.href = 'auth.html';
+    });
+
+    init();
+  </script>
+</body>
+</html>

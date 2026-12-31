@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Directory — CONNECTRITE</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="theme.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="students.html" class="brand">
+        <span class="brand-mark">◈</span>
+        <span>CONNECT<span class="brand-rite">RITE</span></span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="students.html">Students</a>
+        <a href="staff.html" class="active">Staff</a>
+        <a href="profile.html">My Profile</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="theme-toggle" title="Toggle Dark/Light Mode">☾</button>
+        <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-header">
+      <h1>Staff Directory</h1>
+      <p>Find lecturers and higher staff across faculties, departments, and administrative units.</p>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="filter-bar" style="grid-template-columns: 2fr 1fr 1fr;">
+      <input type="text" id="staffSearch" class="form-control" placeholder="Search by name, role, or department..." />
+      <select id="unitFilter" class="form-control">
+        <option value="">All Faculties / Units</option>
+        <option value="Computing">Computing</option>
+        <option value="Natural & Applied Sciences">Natural & Applied Sciences</option>
+        <option value="Arts & Humanities">Arts & Humanities</option>
+        <option value="Registry / Admin">Registry / Admin</option>
+      </select>
+      <button id="staffReset" class="btn btn-outline">Reset</button>
+    </section>
+
+    <!-- Staff Cards Grid -->
+    <section id="staffGrid" class="directory-grid">
+      <div class="empty-state">Loading staff...</div>
+    </section>
+  </main>
+
+  <script>
+    const staffGrid = document.getElementById('staffGrid');
+    const staffSearch = document.getElementById('staffSearch');
+    const unitFilter = document.getElementById('unitFilter');
+    const staffReset = document.getElementById('staffReset');
+    const signOutBtn = document.getElementById('signOutBtn');
+
+    let allStaff = [];
+
+    function getInitials(name) {
+      return name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+    }
+
+    function renderStaff() {
+      const q = staffSearch.value.toLowerCase().trim();
+      const unit = unitFilter.value;
+
+      const filtered = allStaff.filter(m => {
+        const matchesQuery =
+          m.full_name.toLowerCase().includes(q) ||
+          m.role_position.toLowerCase().includes(q) ||
+          (m.department || '').toLowerCase().includes(q);
+        const matchesUnit = !unit || m.faculty_or_unit === unit;
+        return matchesQuery && matchesUnit;
+      });
+
+      if (filtered.length === 0) {
+        staffGrid.innerHTML = `<div class="empty-state">No staff members added yet.</div>`;
+        return;
+      }
+
+      staffGrid.innerHTML = filtered.map(m => `
+        <article class="profile-card">
+          <div class="profile-card-top">
+            <div class="avatar" style="border-color: var(--accent-wine); background: var(--accent-wine-soft); color: var(--text-primary);">
+              ${m.profile_photo_url ? `<img src="${m.profile_photo_url}" alt="${m.full_name}" />` : getInitials(m.full_name)}
+            </div>
+            <div>
+              <div class="profile-name">${m.title} ${m.full_name}</div>
+              <div class="profile-dept">${m.role_position}</div>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <span class="card-tag tag-wine">STAFF</span>
+            ${m.department ? `<span class="card-tag tag-gold">${m.department}</span>` : ''}
+          </div>
+          ${m.office_location ? `<div class="profile-dept" style="font-size: 0.8rem;">Office: ${m.office_location}</div>` : ''}
+          <div class="profile-actions">
+            <a href="mailto:${m.email}" class="btn btn-primary">Send Email</a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        window.location.href = 'auth.html';
+        return;
+      }
+
+      const { data, error } = await sb
+        .from('staff')
+        .select('*')
+        .order('full_name', { ascending: true });
+
+      if (error) {
+        staffGrid.innerHTML = `<div class="empty-state">Could not load staff: ${error.message}</div>`;
+        return;
+      }
+
+      allStaff = data || [];
+      renderStaff();
+    }
+
+    staffSearch.addEventListener('input', renderStaff);
+    unitFilter.addEventListener('change', renderStaff);
+    staffReset.addEventListener('click', () => {
+      staffSearch.value = '';
+      unitFilter.value = '';
+      renderStaff();
+    });
+
+    signOutBtn.addEventListener('click', async () => {
+      await sb.auth.signOut();
+      window.location.href = 'auth.html';
+    });
+
+    init();
+  </script>
+</body>
+</html>
