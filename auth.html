@@ -39,6 +39,7 @@
           <label for="loginId">Email or Matric / Reg Number</label>
           <input type="text" id="loginId" class="form-control" placeholder="e.g. RUI/ABC/DFG/00/000 or email" required />
         </div>
+        
         <div class="form-group">
           <label for="loginPassword">Password</label>
           <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required />
@@ -58,6 +59,15 @@
         <div class="form-group">
           <label for="fullName">Full Name</label>
           <input type="text" id="fullName" class="form-control" placeholder="e.g. Simon Hope Mba" required />
+        </div>
+        <div class="form-group">
+  <label for="skills">Skills / Services (optional)</label>
+ <input 
+  type="text" 
+  id="skills" 
+  class="form-control" 
+  placeholder="e.g. Graphic Design, Tutoring, Braiding"
+>
         </div>
         <div class="form-group">
           <label for="matricNumber">Matric / Reg Number</label>
@@ -224,7 +234,8 @@
           email,
           faculty,
           department,
-          level
+          level,
+          skills: document.getElementById('skills').value.trim() || null,
         });
 
         if (profileError) throw profileError;
