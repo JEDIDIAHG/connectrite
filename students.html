@@ -122,7 +122,7 @@
           </div>
           <div class="profile-actions">
             <a href="profile.html?id=${s.id}" class="btn btn-outline">View Profile</a>
-            <a href="mailto:${s.email}" class="btn btn-primary">Send Email</a>
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(s.email)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Send Email</a>
           </div>
         </article>
       `).join('');
