@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CONNECTRITE Admin</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body style="padding: 24px; max-width: 900px; margin: 0 auto;">
+  <h1>Admin Approval Dashboard</h1>
+  <p id="status">Checking access...</p>
+  <div id="pending-list" style="display: grid; gap: 12px; margin-top: 20px;"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://eznvbmhcrwwokibcchey.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV6bnZibWhjcnd3b2tpYmNjaGV5Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5ODcyMTAyNiwiZXhwIjoyMTE0Mjk3MDI2fQ.fwH6nPVs5E814ndzGaDOtMVQsYOwWqWD61GzWsrsIYQ';
+    const ADMIN_EMAIL = 'shope2860@gmail.com';
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function loadPending() {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      const statusEl = document.getElementById('status');
+
+      if (!user || user.email !== ADMIN_EMAIL) {
+        statusEl.textContent = 'Access denied. Please log in with the admin account.';
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from('students')
+        .select('*')
+        .eq('is_verified', false)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        statusEl.textContent = 'Error loading users: ' + error.message;
+        return;
+      }
+
+      if (!data.length) {
+        statusEl.textContent = 'All caught up! No pending accounts.';
+        return;
+      }
+
+      statusEl.textContent = `${data.length} account(s) waiting for approval:`;
+      const list = document.getElementById('pending-list');
+      list.innerHTML = data.map(s => `
+        <div style="border: 1px solid #333; padding: 16px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <div>
+            <strong>${s.full_name || 'No Name'}</strong>
+            <span style="color: #d4af37;">(${s.level === 'Alumni' ? 'Alumni - Pending Initiation' : s.level + 'L'})</span><br>
+            <small>${s.faculty || ''} • ${s.email || ''}</small>
+          </div>
+          <button class="btn btn-primary" onclick="approveUser('${s.id}', this)">
+            ${s.level === 'Alumni' ? 'Initiate & Verify' : 'Verify'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function approveUser(id, btn) {
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const { error } = await supabaseClient
+        .from('students')
+        .update({ is_verified: true })
+        .eq('id', id);
+
+      if (error) {
+        alert('Error: ' + error.message);
+        btn.disabled = false;
+        btn.textContent = 'Retry';
+        return;
+      }
+
+      btn.textContent = 'Approved ✓';
+      btn.closest('div').style.opacity = '0.5';
+    }
+
+    loadPending();
+  </script>
+</body>
+</html>
