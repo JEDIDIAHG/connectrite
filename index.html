@@ -87,7 +87,7 @@
 
   <footer class="footer">
     <div class="container">
-      CONNECTRITE · Community directory for Ritman University (v1 Prototype)
+      CONNECTRITE · Community directory for Ritman University (v1)
     </div>
   </footer>
     <!-- your existing footer/content ends above here -->
@@ -103,6 +103,14 @@
         slides[currentSlide].classList.add('active');
       }, 5000); // changes every 5 seconds
     }
+    function copyEmail(email, btn) {
+  navigator.clipboard.writeText(email).then(() => {
+    const originalText = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = originalText, 2000);
+  });
+}
+
   </script>
 </body>
 </html>
