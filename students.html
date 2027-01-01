@@ -121,6 +121,15 @@
             <span class="card-tag tag-gold">${s.level === 'Alumni' ? 'Alumni' : s.level + 'L'}</span>
             <span class="card-tag tag-wine">${s.faculty}</span>
           </div>
+          ${s.skills ? `
+          <div class="skills-list" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+          ${s.skills.split(',').map(skill => 
+        `<span class="card-tag" style="background: rgba(212, 175, 55, 0.15); color: #d4af37; font-size: 0.75rem;">
+        ${skill.trim()}
+        </span>`
+        ).join('')}
+        </div>
+        ` : ''}
           <div class="profile-actions">
             <a href="profile.html?id=${s.id}" class="btn btn-outline">View Profile</a>
             <a href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(s.email)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Send Email</a>
