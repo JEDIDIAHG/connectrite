@@ -68,7 +68,15 @@
           <label for="editBio">Short Bio / Skills / Interests (optional)</label>
           <textarea id="editBio" class="form-control" rows="3" placeholder="e.g. Software Engineering student, graphic design, poetry, acoustic guitar..."></textarea>
         </div>
-
+          <div class="form-group">
+        <label for="editSkills">Skills / Services (comma-separated, optional)</label>
+        <input
+        type="text"
+        id="editSkills"
+        class="form-control"
+        placeholder="e.g. Graphic Design, Tutoring, Braiding"
+        >
+        </div>
         <div class="form-group">
           <label for="editPhoto">Upload Profile Photo</label>
           <input type="file" id="editPhoto" class="form-control" accept="image/*" />
@@ -160,6 +168,7 @@
         document.getElementById('editName').value = data.full_name;
         document.getElementById('editLevel').value = String(data.level);
         document.getElementById('editBio').value = data.bio || '';
+       document.getElementById('editSkills').value = data.skills || '';
       }
     }
 
@@ -199,6 +208,7 @@
         const { data: updated, error: updateError } = await sb
           .from('students')
           .update({
+            skills: document.getElementById('editSkills').value.trim() || null,
             full_name: updatedName,
             level: updatedLevel,
             bio: updatedBio,
